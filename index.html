@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoChip Smart Club | Where Creative Minds Converge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Your personal Firebase configuration is now integrated.
+        const firebaseConfig = {
+          apiKey: "AIzaSyBNCla4vA4yY3qKmNChhyYNB8sPsMauMkw",
+          authDomain: "neochip-website.firebaseapp.com",
+          projectId: "neochip-website",
+          storageBucket: "neochip-website.firebasestorage.app",
+          messagingSenderId: "958214468990",
+          appId: "1:958214468990:web:85a83b4300eeecf274ef2f",
+          measurementId: "G-08N279D27K"
+        };
+        
+        // This is needed for the database paths. We will use your projectId.
+        const appId = firebaseConfig.projectId;
+        // This is not available in a standard browser environment, so it's set to undefined.
+        const initialAuthToken = undefined;
+
+        // Import the functions you need from the SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Expose Firebase services to the global scope for the main script
+        window.firebaseServices = {
+            initializeApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            getFirestore,
+            collection,
+            onSnapshot,
+            addDoc,
+            doc,
+            setDoc,
+            deleteDoc,
+            appId,
+            firebaseConfig,
+            initialAuthToken
+        };
+    </script>
+    <style>
+        @font-face {
+            font-family: 'Blanka';
+            src: url('https://cdn.jsdelivr.net/gh/fontsource/font-blanka@latest/files/blanka-latin-400-normal.woff2') format('woff2');
+        }
+
+        :root {
+            --dark-bg: #0a0a1a;
+            --neon-blue: #00ffff;
+            --neon-purple: #9f00ff;
+            --neon-cyan: #00c3ff;
+            --dark-blue: #285AEB;
+            --text-color: #e0e0e0;
+            --border-color: rgba(0, 255, 255, 0.2);
+            --navy-glow: #2033d4;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-color);
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* Blur effect for loading */
+        #header, #main-content {
+            filter: blur(24px); /* Increased blur value */
+            transition: filter 0.8s ease-in-out;
+        }
+        #header.unblur, #main-content.unblur {
+            filter: blur(0px);
+        }
+        
+        #cursor-dot {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 10000;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s, border-color 0.2s;
+        }
+
+        #cursor-light {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 195, 255, 0.15), transparent 60%);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+            z-index: 9999;
+        }
+        
+        /* New Loading Screen Styles */
+        #loading-overlay {
+            transition: opacity 1s ease-out 0.5s; /* Added delay to fadeout */
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .terminal-loader {
+            border: 1px solid var(--border-color);
+            background-color: #050510;
+            color: var(--neon-cyan);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1em;
+            padding: 3em 1.5em 1.5em;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .terminal-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2em;
+            background-color: rgba(255,255,255,0.05);
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            padding: 0 0.8em;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 0.5em;
+        }
+
+        .control {
+            display: inline-block;
+            width: 0.75em;
+            height: 0.75em;
+            border-radius: 50%;
+            background-color: #777;
+        }
+
+        .control.close { background-color: #e33; }
+        .control.minimize { background-color: #ee0; }
+        .control.maximize { background-color: #0b0; }
+
+        .terminal-title {
+            color: #eee;
+            font-size: 0.9em;
+        }
+
+        #terminal-content {
+            text-shadow: 0 0 5px var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+        .terminal-cursor {
+            display: inline-block;
+            background-color: var(--neon-cyan);
+            width: 10px;
+            height: 1.2em;
+            animation: blink-cursor 1s steps(2) infinite;
+            box-shadow: 0 0 5px var(--neon-cyan);
+            margin-left: 4px;
+        }
+        @keyframes blink-cursor {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        h1, h2, h3, h4, h5, h6 { font-family: 'Orbitron', sans-serif; }
+        
+        .glass-pane {
+            background: rgba(10, 10, 26, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1), 0 0 20px rgba(159, 0, 255, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        #header-logo { transition: transform 0.5s ease-in-out; }
+        #header-logo:hover { transform: rotate(360deg); }
+        
+        #hero-logo { transition: filter 0.3s; cursor: pointer; }
+        #hero-logo:hover { filter: drop-shadow(0 0 20px var(--navy-glow)); }
+
+        #hero-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; }
+        .hero-content { position: relative; z-index: 1; }
+        .typewriter {
+            overflow: hidden;
+            border-right: .15em solid var(--neon-blue);
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: .15em;
+            animation: typing 3.5s steps(40, end) forwards, blink-caret .75s step-end infinite;
+        }
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--neon-blue); } }
+        
+        .creative-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem; padding: 0.75rem 2rem;
+            font-weight: bold; font-size: 1.125rem;
+            border: 2px solid var(--neon-cyan); color: white;
+            background-color: transparent; overflow: hidden;
+            transition: color 0.4s ease-in-out; z-index: 1;
+            --clip-size: 20px;
+            clip-path: polygon(var(--clip-size) 0%, 100% 0, 100% calc(100% - var(--clip-size)), calc(100% - var(--clip-size)) 100%, 0 100%, 0 var(--clip-size));
+        }
+
+        .creative-btn::before {
+            content: ''; position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: var(--neon-cyan);
+            transform: translateX(-101%);
+            transition: transform 0.4s ease-in-out; z-index: -1;
+        }
+        .creative-btn:hover::before { transform: translateX(0); }
+        .creative-btn:hover { color: var(--dark-bg); }
+        .creative-btn.purple { border-color: var(--neon-purple); }
+        .creative-btn.purple::before { background: var(--neon-purple); }
+
+        .section-header { text-shadow: 0 0 10px var(--neon-purple); }
+        .timeline-item { position: relative; padding-left: 2.5rem; padding-bottom: 2rem; border-left: 2px solid var(--border-color); }
+        .timeline-item:last-child { border-left: 2px solid transparent; }
+        .timeline-dot { position: absolute; left: -9px; top: 0; height: 16px; width: 16px; background-color: var(--neon-cyan); border-radius: 50%; box-shadow: 0 0 10px var(--neon-cyan); }
+        
+        .tilt-card { transform-style: preserve-3d; transition: transform 0.1s; }
+        .value-card .value-icon { transition: opacity 0.3s, transform 0.3s; }
+        .value-card .value-description { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0.9); transition: opacity 0.3s, transform 0.3s; padding: 1rem; }
+        .value-card:hover .value-icon { opacity: 0; transform: scale(0.9); }
+        .value-card:hover .value-description { opacity: 1; transform: scale(1); }
+
+        .benefit-card .benefit-icon { transition: transform 0.3s; }
+        .benefit-card:hover .benefit-icon { transform: scale(1.2) rotate(-10deg); }
+
+        .modal-backdrop { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); backdrop-filter: blur(5px); align-items: center; justify-content: center; }
+        .modal-content { animation: modal-fade-in 0.5s; }
+        @keyframes modal-fade-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .counter-value { text-shadow: 0 0 8px var(--neon-blue); }
+        .reveal { opacity: 0; transform: translateY(50px); transition: opacity 0.8s ease-out, transform 0.8s ease-out; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        .floating-icon { position: fixed; z-index: 50; width: 60px; height: 60px; border-radius: 50%; cursor: none; transition: transform 0.3s; animation: pulse 2s infinite; }
+        .floating-icon:hover { transform: scale(1.1); }
+        #chatbot-icon { bottom: 20px; right: 20px; }
+        #settings-icon { bottom: 20px; left: 20px; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 195, 255, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(0, 195, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 195, 255, 0); } }
+        .floating-window { position: fixed; width: 350px; z-index: 49; transform: scale(0.8) translateY(120%); opacity: 0; transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1), opacity 0.5s; }
+        .floating-window.open { transform: scale(1) translateY(0); opacity: 1; }
+        #chatbot-window { bottom: 100px; right: 20px; height: 500px; }
+        #settings-panel { bottom: 20px; left: 100px; padding: 1.5rem; }
+
+        .form-input:focus { outline: none; border-color: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue); }
+        
+        .social-card {
+            position: relative; width: 100%; height: 300px; background: #15152b;
+            overflow: hidden; border-top: 2px solid var(--border-color); border-bottom: 2px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .social-card .background { position: absolute; inset: 0; background-image: linear-gradient(43deg, var(--dark-blue) 0%, var(--neon-cyan) 100%); }
+        .social-card .logo { position: absolute; font-size: 1.8em; font-weight: 600; color: #ffffff; letter-spacing: 3px; font-family: 'Orbitron', sans-serif; transition: all 0.4s ease-in-out; }
+        .social-card:hover .logo { opacity: 0; transform: scale(0.7); }
+        .social-card .box {
+            position: absolute; width: 0; height: 0; opacity: 0;
+            transform-origin: center center;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            background: rgba(10, 10, 26, 0.4); backdrop-filter: blur(5px);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .social-card .box::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: all 0.5s ease-in-out; }
+        .social-card .icon .svg { fill: rgba(255, 255, 255, 0.8); width: 3vw; height: 3vw; min-width: 32px; min-height: 32px; transition: all 0.5s ease-in-out; }
+        .social-card .box:hover .svg { fill: white; filter: drop-shadow(0 0 8px white); }
+        .social-card .box:hover::before { opacity: 1; }
+        .social-card .box1, .social-card .box2, .social-card .box3, .social-card .box4 { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .social-card:hover .box { opacity: 1; width: 50%; height: 50%; }
+        .social-card:hover .box1 { top: 0; left: 0; transform: translate(0, 0); transition-delay: 0s; } /* top-left */
+        .social-card:hover .box2 { top: 0; left: 50%; transform: translate(0, 0); transition-delay: 0.1s; } /* top-right */
+        .social-card:hover .box3 { top: 50%; left: 0; transform: translate(0, 0); transition-delay: 0.2s; } /* bottom-left */
+        .social-card:hover .box4 { top: 50%; left: 50%; transform: translate(0, 0); transition-delay: 0.3s; } /* bottom-right */
+        .social-card .box1::before { background: radial-gradient(circle, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+        .social-card .box2::before { background: #25D366; }
+        .social-card .box3::before { background: #0088cc; }
+        .social-card .box4::before { background: var(--dark-blue); }
+
+        /* Application Submit Button */
+        #application-submit-btn { position: relative; overflow: hidden; transition: all 0.3s ease; }
+        #application-submit-btn.loading .btn-text { color: transparent; }
+        #application-submit-btn .spinner {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px; height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        #application-submit-btn.loading .spinner { display: block; }
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    </style>
+</head>
+<body class="bg-dark-bg text-text-color">
+    
+    <div id="loading-overlay" class="fixed inset-0 bg-dark-bg z-[10001] flex flex-col items-center justify-center">
+        <div class="terminal-loader">
+            <div class="terminal-header">
+                <div class="terminal-title">NeoChip_OS Bootloader</div>
+                <div class="terminal-controls">
+                    <div class="control close"></div>
+                    <div class="control minimize"></div>
+                    <div class="control maximize"></div>
+                </div>
+            </div>
+            <div id="terminal-content">
+                <div id="terminal-output"></div>
+                <div class="flex items-center">
+                    <span>&gt; </span>
+                    <span id="terminal-input"></span>
+                    <span class="terminal-cursor"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <audio id="loading-sound" src="https://files.catbox.moe/iw9r3p.mp3" preload="auto"></audio>
+
+    <div id="cursor-dot"></div>
+    <div id="cursor-light"></div>
+    <canvas id="hero-canvas"></canvas>
+    <audio id="logo-sound" src="https://files.catbox.moe/a4oxro.wav" preload="auto"></audio>
+
+    <!-- Header -->
+    <header id="header" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#home" class="flex items-center gap-4">
+                <img id="header-logo" src="https://files.catbox.moe/jurm8m.png" alt="NeoChip Logo" class="h-12">
+                <span class="text-2xl font-bold text-white" style="font-family: 'Blanka', sans-serif;">NeoChip</span>
+            </a>
+            <div class="hidden md:flex space-x-6 text-lg">
+                <a href="#about" class="hover:text-neon-cyan transition duration-300">About</a>
+                <a href="#projects" class="hover:text-neon-cyan transition duration-300">Projects</a>
+                <a href="#achievements" class="hover:text-neon-cyan transition duration-300">Achievements</a>
+                <a href="#join" class="hover:text-neon-cyan transition duration-300">Join Us</a>
+                <a href="#news" class="hover:text-neon-cyan transition duration-300">News</a>
+                <a href="#contact" class="hover:text-neon-cyan transition duration-300">Contact</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-white focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden bg-dark-bg/90 backdrop-blur-md">
+             <a href="#about" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">About</a>
+            <a href="#projects" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">Projects</a>
+            <a href="#achievements" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">Achievements</a>
+            <a href="#join" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">Join Us</a>
+            <a href="#news" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">News</a>
+            <a href="#contact" class="block py-2 px-4 text-sm hover:bg-neon-cyan/20">Contact</a>
+        </div>
+    </header>
+
+    <main id="main-content" class="relative z-10">
+        <!-- Home Section -->
+        <section id="home" class="h-screen flex items-center justify-center text-center relative">
+            <div class="hero-content p-4 flex flex-col items-center">
+                <img id="hero-logo" src="https://files.catbox.moe/jurm8m.png" alt="NeoChip Logo" class="h-64 md:h-96 mb-1">
+                <img src="https://files.catbox.moe/74i97f.png" alt="NeoChip Smart Club" class="h-16 md:h-24 mb-1">
+                <p class="typewriter text-lg md:text-2xl text-neon-cyan font-semibold w-full max-w-lg mx-auto">Where Creative Minds Converge</p>
+                <div class="mt-12 flex flex-col sm:flex-row items-center gap-6">
+                    <a href="#projects" class="creative-btn">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                        <span>Discover</span>
+                    </a>
+                    <a href="#join" class="creative-btn purple">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                        <span>Join Us</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Us Section -->
+        <section id="about" class="py-20">
+            <div class="container mx-auto px-6">
+                <h2 class="section-header text-4xl font-bold text-center mb-12 reveal">About NeoChip</h2>
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="reveal">
+                        <h3 class="text-3xl font-bold text-neon-cyan mb-6">Our Journey</h3>
+                        <div class="relative">
+                            <div class="timeline-item"><div class="timeline-dot"></div><h4 class="text-xl font-bold">Alpha Electronics (1990s)</h4><p class="text-gray-300">The foundation was laid with a passion for pioneering electronics and computing.</p></div>
+                            <div class="timeline-item"><div class="timeline-dot"></div><h4 class="text-xl font-bold">NeoChip Founded (2023)</h4><p class="text-gray-300">Evolved into a modern hub for technology enthusiasts, carrying the legacy forward.</p></div>
+                        </div>
+                    </div>
+                    <div class="reveal">
+                        <div class="glass-pane p-8 mb-8"><h3 class="text-3xl font-bold text-neon-cyan mb-4">Mission</h3><p class="text-xl">"Transforming ideas into impactful solutions that shape the future."</p></div>
+                        <div class="glass-pane p-8"><h3 class="text-3xl font-bold text-neon-purple mb-4">Vision</h3><p class="text-xl">"To become a leading hub of innovation in technology and science."</p></div>
+                    </div>
+                </div>
+                <div class="mt-20">
+                    <h3 class="text-3xl font-bold text-center text-neon-cyan mb-10 reveal">Our Core Values</h3>
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="tilt-card value-card glass-pane reveal p-6 flex flex-col justify-center items-center text-center h-52 relative overflow-hidden"><div class="value-icon flex flex-col items-center"><svg class="w-16 h-16 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg><h4 class="text-2xl font-bold mt-2">Creativity</h4></div><p class="value-description">Fostering an environment where imagination and novel ideas flourish.</p></div>
+                        <div class="tilt-card value-card glass-pane reveal p-6 flex flex-col justify-center items-center text-center h-52 relative overflow-hidden" style="transition-delay: 0.2s;"><div class="value-icon flex flex-col items-center"><svg class="w-16 h-16 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><h4 class="text-2xl font-bold mt-2">Collaboration</h4></div><p class="value-description">Believing that collective effort leads to greater breakthroughs.</p></div>
+                        <div class="tilt-card value-card glass-pane reveal p-6 flex flex-col justify-center items-center text-center h-52 relative overflow-hidden" style="transition-delay: 0.4s;"><div class="value-icon flex flex-col items-center"><svg class="w-16 h-16 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11l3-3m0 0l3 3m-3-3v8m0-13a9 9 0 110 18 9 9 0 010-18z"></path></svg><h4 class="text-2xl font-bold mt-2">Problem-Solving</h4></div><p class="value-description">Tackling challenges with analytical thinking and determination.</p></div>
+                        <div class="tilt-card value-card glass-pane reveal p-6 flex flex-col justify-center items-center text-center h-52 relative overflow-hidden" style="transition-delay: 0.6s;"><div class="value-icon flex flex-col items-center"><svg class="w-16 h-16 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg><h4 class="text-2xl font-bold mt-2">Future-Driven</h4></div><p class="value-description">Embracing emerging technologies and preparing for tomorrow.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section -->
+        <section id="projects" class="py-20">
+            <div class="container mx-auto px-6">
+                <h2 class="section-header text-4xl font-bold text-center mb-12 reveal">Our Projects</h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="project-card glass-pane p-6 rounded-lg overflow-hidden group reveal tilt-card" data-project="NeoChip Labs"><img src="https://placehold.co/600x400/0a0a1a/00ffff?text=NeoChip+Labs" alt="NeoChip Labs" class="rounded-md mb-4 transition-transform duration-300 group-hover:scale-105"><h3 class="text-2xl font-bold text-neon-cyan">NeoChip Labs</h3><p class="mt-2 text-gray-400">Our research hub where ideas begin. From AI algorithms to electronics, it’s the playground of innovation.</p></div>
+                    <div class="project-card glass-pane p-6 rounded-lg overflow-hidden group reveal tilt-card" data-project="NeoChip Dev" style="transition-delay: 0.15s;"><img src="https://placehold.co/600x400/0a0a1a/9f00ff?text=Dev+Division" alt="Dev Division" class="rounded-md mb-4 transition-transform duration-300 group-hover:scale-105"><h3 class="text-2xl font-bold text-neon-purple">NeoChip Dev</h3><p class="mt-2 text-gray-400">Software development and smart applications, creating tools that empower people and businesses.</p></div>
+                    <div class="project-card glass-pane p-6 rounded-lg overflow-hidden group reveal tilt-card" data-project="NeoChip Robotics" style="transition-delay: 0.3s;"><img src="https://placehold.co/600x400/0a0a1a/00c3ff?text=Robotics" alt="Robotics" class="rounded-md mb-4 transition-transform duration-300 group-hover:scale-105"><h3 class="text-2xl font-bold text-neon-cyan">NeoChip Robotics</h3><p class="mt-2 text-gray-400">Building intelligent robots and automation systems to solve real-world challenges.</p></div>
+                    <div class="project-card glass-pane p-6 rounded-lg overflow-hidden group reveal tilt-card" data-project="NeoChip Energy" style="transition-delay: 0.45s;"><img src="https://placehold.co/600x400/0a0a1a/50ffc8?text=Energy" alt="Energy" class="rounded-md mb-4 transition-transform duration-300 group-hover:scale-105"><h3 class="text-2xl font-bold" style="color: #50ffc8">NeoChip Energy</h3><p class="mt-2 text-gray-400">Sustainable energy solutions, from solar to smart grids, aiming for a cleaner planet.</p></div>
+                    <div class="project-card glass-pane p-6 rounded-lg overflow-hidden group reveal tilt-card" data-project="NeoChip Vision" style="transition-delay: 0.6s;"><img src="https://placehold.co/600x400/0a0a1a/ff50c0?text=Vision" alt="Vision" class="rounded-md mb-4 transition-transform duration-300 group-hover:scale-105"><h3 class="text-2xl font-bold" style="color: #ff50c0">NeoChip Vision</h3><p class="mt-2 text-gray-400">AI-driven assistive technologies, enhancing accessibility and redefining human–machine interaction.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Achievements Section -->
+        <section id="achievements" class="py-20">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="section-header text-4xl font-bold mb-12 reveal">Our Achievements</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                    <div class="glass-pane p-8 reveal"><h3 class="text-5xl font-bold text-neon-blue counter-value" data-target="50">0</h3><p class="mt-2 text-lg">Certificates Awarded</p></div>
+                    <div class="glass-pane p-8 reveal" style="transition-delay: 0.2s;"><h3 class="text-5xl font-bold text-neon-purple counter-value" data-target="30">0</h3><p class="mt-2 text-lg">Top Prizes Won</p></div>
+                    <div class="glass-pane p-8 reveal" style="transition-delay: 0.4s;"><h3 class="text-5xl font-bold text-neon-cyan counter-value" data-target="100">0</h3><p class="mt-2 text-lg">Projects Completed</p></div>
+                </div>
+                <div class="reveal">
+                    <h3 class="text-3xl font-bold text-center text-neon-cyan mb-10">Global Recognition</h3>
+                    <p class="max-w-3xl mx-auto text-lg text-gray-300">Our members have proudly represented NeoChip on both national and international stages, participating in prestigious exhibitions, high-stakes competitions, and technology tournaments. These experiences have not only brought home accolades but have also enriched our community with invaluable knowledge and global connections.</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Join Us Section -->
+        <section id="join" class="py-20">
+            <div class="container mx-auto px-6">
+                <h2 class="section-header text-4xl font-bold text-center mb-12 reveal">Be Part of the Future</h2>
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <form id="application-form" class="glass-pane p-8 space-y-6 reveal">
+                        <h3 class="text-2xl font-bold text-neon-cyan mb-4">Membership Application</h3>
+                        <div><label for="name" class="block mb-2 text-sm font-medium">Full Name</label><input type="text" id="name" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300" required></div>
+                        <div><label for="email" class="block mb-2 text-sm font-medium">Email</label><input type="email" id="email" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300" required></div>
+                        <div><label for="interests" class="block mb-2 text-sm font-medium">Area of Interest</label>
+                            <select id="interests" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300">
+                                <option>AI & Machine Learning</option>
+                                <option>Software Development</option>
+                                <option>Robotics</option>
+                                <option>Cybersecurity</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div id="other-interest-container" class="hidden">
+                            <label for="other-interest" class="block mb-2 text-sm font-medium">Please specify</label>
+                            <input type="text" id="other-interest" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300">
+                        </div>
+                        <button id="application-submit-btn" type="submit" class="w-full text-white font-bold py-3 px-8 rounded-full text-lg creative-btn purple justify-center">
+                            <span class="btn-text">Submit Application</span>
+                            <div class="spinner"></div>
+                        </button>
+                    </form>
+                    <div class="reveal space-y-4">
+                        <h3 class="text-3xl font-bold text-neon-cyan mb-2">Membership Benefits</h3>
+                        <div class="benefit-card glass-pane p-4 flex items-center gap-4 tilt-card"><div class="benefit-icon"><svg class="w-10 h-10 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M15 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2"></path></svg></div><p>Networking with industry professionals and peers.</p></div>
+                        <div class="benefit-card glass-pane p-4 flex items-center gap-4 tilt-card"><div class="benefit-icon"><svg class="w-10 h-10 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg></div><p>Access to exclusive workshops and learning resources.</p></div>
+                        <div class="benefit-card glass-pane p-4 flex items-center gap-4 tilt-card"><div class="benefit-icon"><svg class="w-10 h-10 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 4v4m2-2h-4"></path></svg></div><p>Opportunities to participate in prestigious competitions.</p></div>
+                        <div class="benefit-card glass-pane p-4 flex items-center gap-4 tilt-card"><div class="benefit-icon"><svg class="w-10 h-10 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg></div><p>Collaborate on innovative projects and build your portfolio.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- News & Events Section -->
+        <section id="news" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="flex flex-col md:flex-row justify-between items-center text-center md:text-left mb-12">
+                     <h2 class="section-header text-4xl font-bold reveal">News & Events</h2>
+                     <button id="manage-events-btn" class="creative-btn purple mt-4 md:mt-0 reveal">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span>Manage Events</span>
+                    </button>
+                </div>
+                <div id="events-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Events will be dynamically inserted here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <footer id="contact" class="py-20 overflow-hidden">
+            <div class="container mx-auto px-6">
+                 <h2 class="section-header text-4xl font-bold text-center mb-12 reveal">Get In Touch</h2>
+            </div>
+            <div class="w-full">
+                <div class="max-w-7xl mx-auto reveal">
+                     <div class="social-card">
+                        <div class="background"></div>
+                        <div class="logo">Contact Us</div>
+                        <a href="https://www.instagram.com/neochipclub/" target="_blank" class="box box1"><span class="icon"><svg class="svg" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"><path d="M 9.9980469 3 C 6.1390469 3 3 6.1419531 3 10.001953 L 3 20.001953 C 3 23.860953 6.1419531 27 10.001953 27 L 20.001953 27 C 23.860953 27 27 23.858047 27 19.998047 L 27 9.9980469 C 27 6.1390469 23.858047 3 19.998047 3 L 9.9980469 3 z M 22 7 C 22.552 7 23 7.448 23 8 C 23 8.552 22.552 9 22 9 C 21.448 9 21 8.552 21 8 C 21 7.448 21.448 7 22 7 z M 15 9 C 18.309 9 21 11.691 21 15 C 21 18.309 18.309 21 15 21 C 11.691 21 9 18.309 9 15 C 9 11.691 11.691 9 15 9 z M 15 11 A 4 4 0 0 0 11 15 A 4 4 0 0 0 15 19 A 4 4 0 0 0 19 15 A 4 4 0 0 0 15 11 z"></path></svg></span></a>
+                        <a href="https://wa.me/213674009476" target="_blank" class="box box2"><span class="icon"><svg class="svg" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></span></a>
+                        <a href="https://t.me/djxber" target="_blank" class="box box3"><span class="icon"><svg class="svg" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.69 6.64l-2.13 9.94c-.15.68-.58.85-1.13.54l-3.23-2.38-1.55 1.5c-.17.17-.32.32-.61.32l.22-3.28 6.1-5.52c.26-.23-.05-.36-.4-.13l-7.25 4.58-3.18-.98c-.68-.21-.68-.68.13-1.02l11.33-4.38c.5-.19.95.14.79.76z"/></svg></span></a>
+                        <a href="mailto:neochipclub@gmail.com" class="box box4"><span class="icon"><svg class="svg" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/></svg></span></a>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center text-white mt-12 text-sm">
+                <p>© 2025 NeoChip Smart Club | NeoChip Dev | Kolchi-Tec - All Rights Reserved.</p>
+                <p>by: Louhaidia Djaber</p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Modals -->
+    <div id="project-modal" class="modal-backdrop">
+        <div class="modal-content glass-pane max-w-3xl w-11/12 mx-auto p-8 rounded-lg relative">
+            <button class="close-modal-btn absolute top-4 right-4 text-white text-3xl hover:text-neon-cyan transition">&times;</button>
+            <img id="modal-img" src="" alt="Project Image" class="w-full h-64 object-cover rounded-lg mb-6"><h2 id="modal-title" class="text-3xl font-bold mb-4"></h2><p id="modal-description" class="text-gray-300"></p>
+        </div>
+    </div>
+    <div id="admin-login-modal" class="modal-backdrop">
+        <div class="modal-content glass-pane max-w-md w-11/12 mx-auto p-8 rounded-lg relative">
+             <button class="close-modal-btn absolute top-4 right-4 text-white text-3xl hover:text-neon-cyan transition">&times;</button>
+             <h2 class="text-2xl font-bold text-center text-neon-cyan mb-6">Admin Access</h2>
+             <form id="admin-login-form" class="space-y-4">
+                <div><label for="admin-user" class="block mb-2 text-sm">Username</label><input type="text" id="admin-user" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300" required></div>
+                <div><label for="admin-pass" class="block mb-2 text-sm">Password</label><input type="password" id="admin-pass" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300" required></div>
+                <p id="admin-error-msg" class="text-red-500 text-sm hidden">Invalid credentials.</p>
+                <button type="submit" class="w-full creative-btn purple justify-center">Login</button>
+             </form>
+        </div>
+    </div>
+    <div id="event-management-modal" class="modal-backdrop">
+        <div class="modal-content glass-pane max-w-2xl w-11/12 mx-auto p-8 rounded-lg relative">
+            <button class="close-modal-btn absolute top-4 right-4 text-white text-3xl hover:text-neon-cyan transition">&times;</button>
+            <h2 id="event-form-title" class="text-2xl font-bold text-center text-neon-cyan mb-6">Manage Events</h2>
+            <div id="event-list-container" class="max-h-60 overflow-y-auto mb-6 pr-2"></div>
+            <hr class="border-border-color my-6"/>
+            <h3 class="text-xl font-bold text-neon-purple mb-4">Create or Edit Event</h3>
+            <form id="event-form" class="space-y-4">
+                <input type="hidden" id="event-id">
+                <div><label for="event-type" class="block text-sm mb-1">Event Type</label><select id="event-type" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5"><option>Workshop</option><option>Competition</option><option>News</option><option>Event</option><option>Tournament</option><option>Exhibition</option><option>Forum</option></select></div>
+                <div><label for="event-img-text" class="block text-sm mb-1">Image Text</label><input type="text" id="event-img-text" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5" placeholder="e.g., Quantum Computing"></div>
+                <div><label for="event-title" class="block text-sm mb-1">Title</label><input type="text" id="event-title" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5" required></div>
+                <div><label for="event-date-text" class="block text-sm mb-1">Date Text</label><input type="text" id="event-date-text" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5" placeholder="e.g., October 25, 2025" required></div>
+                <div><label for="event-countdown" class="block text-sm mb-1">Countdown Date & Time</label><input type="datetime-local" id="event-countdown" class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5" required></div>
+                <button type="submit" class="w-full creative-btn justify-center">Save Event</button>
+            </form>
+        </div>
+    </div>
+    <div id="application-success-modal" class="modal-backdrop">
+        <div class="modal-content glass-pane max-w-md w-11/12 mx-auto p-8 rounded-lg relative text-center">
+            <button class="close-modal-btn absolute top-4 right-4 text-white text-3xl hover:text-neon-cyan transition">&times;</button>
+            <svg class="w-20 h-20 text-neon-cyan mx-auto mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 class="text-2xl font-bold text-neon-cyan mb-4">Application Received!</h2>
+            <p class="text-gray-300">Thank you for your interest in NeoChip Smart Club. We have received your application and will be in touch soon. Welcome to the future!</p>
+        </div>
+    </div>
+    <div id="error-modal" class="modal-backdrop">
+        <div class="modal-content glass-pane max-w-lg w-11/12 mx-auto p-8 rounded-lg relative text-center">
+            <button class="close-modal-btn absolute top-4 right-4 text-white text-3xl hover:text-neon-cyan transition">&times;</button>
+            <svg class="w-20 h-20 text-red-500 mx-auto mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 id="error-title" class="text-2xl font-bold text-red-400 mb-4">Authentication Error</h2>
+            <p id="error-message" class="text-gray-300"></p>
+        </div>
+    </div>
+
+
+    <!-- Floating Icons & Windows -->
+    <div id="settings-panel" class="floating-window glass-pane">
+        <h3 class="font-bold text-neon-cyan text-center mb-4">Background Controls</h3>
+        <div class="space-y-4">
+            <div><label for="rain-color" class="block text-sm mb-1">Color</label><input type="color" id="rain-color" value="#00c3ff" class="w-full h-8 p-0 border-none rounded cursor-pointer bg-gray-800"></div>
+            <div><label for="rain-speed" class="block text-sm mb-1">Speed</label><input type="range" id="rain-speed" min="10" max="100" value="33" class="w-full"></div>
+        </div>
+    </div>
+    <div id="settings-icon" class="floating-icon bg-neon-purple flex items-center justify-center">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+    </div>
+    <div id="chatbot-window" class="floating-window glass-pane flex flex-col">
+        <div class="p-4 border-b border-border-color text-center"><h3 class="font-bold text-neon-cyan">NeoChip AI Assistant</h3></div>
+        <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4"><div class="p-2 bg-neon-purple/20 rounded-lg self-start max-w-xs">Welcome to NeoChip! How can I help you innovate today?</div></div>
+        <div class="p-4 border-t border-border-color"><input id="chat-input" type="text" placeholder="This AI-Chat will be available soon..." class="form-input bg-gray-900/50 border border-border-color rounded-lg w-full p-2.5 transition duration-300"></div>
+    </div>
+    <div id="chatbot-icon" class="floating-icon bg-neon-cyan flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-dark-bg" viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM5 11a1 1 0 100 2h4a1 1 0 100-2H5z"/></svg>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- Loading Screen Logic ---
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingSound = document.getElementById('loading-sound');
+            const terminalOutput = document.getElementById('terminal-output');
+            const terminalInput = document.getElementById('terminal-input');
+            const mainContent = document.getElementById('main-content');
+            const header = document.getElementById('header');
+
+            const commands = [
+                { text: "[NEOCHIP_OS] Booting system...", delay: 200 },
+                { text: "Connecting to network... [OK]", delay: 150 },
+                { text: "Loading core modules...", delay: 300 },
+                { text: "Authenticating... [ACCESS GRANTED]", delay: 200 },
+                { text: "Initializing neural interface...", delay: 250 },
+                { text: "Rendering futuristic UI... [DONE]", delay: 150 },
+                { text: "Launching NeoChip Experience...", delay: 400 }
+            ];
+
+            const typeCommand = async () => {
+                for (let i = 0; i < commands.length; i++) {
+                    const command = commands[i];
+                    await new Promise(resolve => {
+                        let charIndex = 0;
+                        const typeChar = () => {
+                            if (charIndex < command.text.length) {
+                                terminalInput.textContent += command.text[charIndex];
+                                charIndex++;
+                                setTimeout(typeChar, 15); // Faster typing speed
+                            } else {
+                                terminalOutput.innerHTML += `<div>&gt; ${terminalInput.innerHTML}</div>`;
+                                terminalInput.innerHTML = '';
+                                setTimeout(resolve, command.delay);
+                            }
+                        };
+                        typeChar();
+                    });
+                }
+                
+                // Commands finished, now play sound
+                loadingSound.play().catch(e => {
+                    console.warn("Loading sound autoplay was blocked. Playing on first interaction.");
+                    const playOnFirstInteraction = () => {
+                        loadingSound.play().catch(err => console.error("Could not play sound on interaction:", err));
+                        window.removeEventListener('click', playOnFirstInteraction, true);
+                    };
+                    window.addEventListener('click', playOnFirstInteraction, true);
+                });
+                
+                // Start fading out the overlay
+                if (loadingOverlay) {
+                    loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+                }
+
+                // After the fade-out animation completes, THEN unblur the content and remove the overlay
+                setTimeout(() => {
+                    mainContent.classList.add('unblur');
+                    header.classList.add('unblur');
+                    if (loadingOverlay) {
+                        loadingOverlay.remove();
+                    }
+                }, 1500); // Matches the CSS transition time (1s duration + 0.5s delay)
+            };
+            
+            window.addEventListener('load', () => {
+                typeCommand();
+            });
+
+            // --- Global Firebase instances ---
+            let db, auth, userId;
+            const {
+                initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged,
+                getFirestore, collection, onSnapshot, addDoc, doc, setDoc, deleteDoc,
+                appId, firebaseConfig, initialAuthToken
+            } = window.firebaseServices;
+
+            // --- App Initialization ---
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+            } catch (e) {
+                console.error("Firebase initialization failed:", e);
+                return; // Stop execution if Firebase fails to init
+            }
+            
+            // --- Authentication & Main Logic ---
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    initializeEventListeners();
+                    setupEventManagement();
+                } else {
+                    try {
+                        const userCredential = initialAuthToken 
+                            ? await signInWithCustomToken(auth, initialAuthToken)
+                            : await signInAnonymously(auth);
+                    } catch (error) {
+                        console.error("Authentication Error:", error);
+                        const errorModal = document.getElementById('error-modal');
+                        const errorMessage = document.getElementById('error-message');
+                        if (error.code === 'auth/configuration-not-found') {
+                            errorMessage.innerHTML = "Could not connect to the database. This is likely because the 'Anonymous' sign-in method is not enabled in your Firebase project.<br><br><strong class='text-neon-cyan'>To fix this:</strong> Go to your Firebase Console → Build → Authentication → Sign-in method → Add new provider, and enable 'Anonymous'. Then, refresh this page.";
+                        } else {
+                            errorMessage.textContent = `An unexpected error occurred: ${error.message}`;
+                        }
+                        if (errorModal) errorModal.style.display = 'flex';
+                    }
+                }
+            });
+
+
+            // --- Interactive Mouse Light ---
+            const cursorDot = document.getElementById('cursor-dot');
+            const cursorLight = document.getElementById('cursor-light');
+            window.addEventListener('mousemove', (e) => {
+                cursorDot.style.left = e.clientX + 'px';
+                cursorDot.style.top = e.clientY + 'px';
+                cursorLight.style.left = e.clientX + 'px';
+                cursorLight.style.top = e.clientY + 'px';
+            });
+
+            // --- Header background on scroll ---
+            // const header = document.getElementById('header'); // Already defined above
+            window.addEventListener('scroll', () => {
+                header.classList.toggle('bg-dark-bg/80', window.scrollY > 50);
+                header.classList.toggle('backdrop-blur-md', window.scrollY > 50);
+            });
+            
+            // --- Digital Rain Background ---
+            const canvas = document.getElementById('hero-canvas');
+            const ctx = canvas.getContext('2d');
+            let columns, drops, rainColor = '#00c3ff', animationInterval = 33, lastTime = 0, timer = 0;
+            const chars = "NeoChip-Innovation-Legacy-0101-<>{}[]-+=*";
+            function setupRain() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                columns = Math.floor(canvas.width / 20);
+                drops = Array.from({ length: columns }).map(() => Math.floor(Math.random() * (canvas.height / 20)));
+            }
+            function drawDigitalRain(timestamp) {
+                const deltaTime = timestamp - lastTime;
+                lastTime = timestamp;
+                if(timer > animationInterval) {
+                    ctx.fillStyle = 'rgba(10, 10, 26, 0.05)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = rainColor;
+                    ctx.font = '16px monospace';
+                    ctx.shadowColor = rainColor;
+                    ctx.shadowBlur = 10;
+                    for (let i = 0; i < drops.length; i++) {
+                        const text = chars[Math.floor(Math.random() * chars.length)];
+                        ctx.fillText(text, i * 20, drops[i] * 20);
+                        if (drops[i] * 20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                        drops[i]++;
+                    }
+                    timer = 0;
+                } else { timer += deltaTime; }
+                requestAnimationFrame(drawDigitalRain);
+            }
+            setupRain();
+            window.addEventListener('resize', setupRain);
+            requestAnimationFrame(drawDigitalRain);
+            
+            // --- Main Event Listeners (called after auth) ---
+            function initializeEventListeners() {
+                // Mobile Menu Toggle
+                document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                    document.getElementById('mobile-menu').classList.toggle('hidden');
+                });
+
+                // Logo Audio
+                const logoSound = document.getElementById('logo-sound');
+                const playSound = () => {
+                    logoSound.currentTime = 0;
+                    logoSound.play().catch(e => console.error("Audio playback failed:", e));
+                };
+                document.getElementById('header-logo').addEventListener('click', playSound);
+                document.getElementById('hero-logo').addEventListener('click', playSound);
+
+                // Settings Panel
+                const settingsIcon = document.getElementById('settings-icon');
+                const settingsPanel = document.getElementById('settings-panel');
+                settingsIcon.addEventListener('click', () => settingsPanel.classList.toggle('open'));
+                document.getElementById('rain-color').addEventListener('input', (e) => { rainColor = e.target.value; });
+                document.getElementById('rain-speed').addEventListener('input', (e) => { animationInterval = 110 - e.target.value; });
+
+                // Cursor Hover Effects
+                document.querySelectorAll('a, button, .project-card, .floating-icon, .creative-btn, .social-card .box, #hero-logo, #header-logo').forEach(el => {
+                    el.addEventListener('mouseenter', () => {
+                        cursorDot.style.transform = 'translate(-50%, -50%) scale(3)';
+                        cursorDot.style.backgroundColor = 'var(--neon-cyan)';
+                        cursorDot.style.borderColor = 'var(--neon-purple)';
+                    });
+                    el.addEventListener('mouseleave', () => {
+                        cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
+                        cursorDot.style.backgroundColor = 'transparent';
+                        cursorDot.style.borderColor = 'var(--neon-cyan)';
+                    });
+                });
+
+                // Scroll-triggered Animations
+                const revealObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+                }, { threshold: 0.1 });
+                document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+                
+                // Achievement Counters
+                const counterObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const counter = entry.target;
+                            const target = +counter.getAttribute('data-target');
+                            const updateCount = () => {
+                                const count = +counter.innerText;
+                                const inc = Math.max(1, Math.ceil(target / 100));
+                                if (count < target) {
+                                    counter.innerText = Math.min(target, count + inc);
+                                    setTimeout(updateCount, 10);
+                                } else { counter.innerText = target; }
+                            };
+                            updateCount();
+                            observer.unobserve(counter);
+                        }
+                    });
+                }, { threshold: 0.5 });
+                document.querySelectorAll('.counter-value').forEach(counter => counterObserver.observe(counter));
+
+                // 3D Tilt Card Effect
+                document.querySelectorAll('.tilt-card').forEach(card => {
+                    card.addEventListener('mousemove', (e) => {
+                        const rect = card.getBoundingClientRect();
+                        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+                        const { width, height } = rect;
+                        const rotateX = (y / height - 0.5) * -20;
+                        const rotateY = (x / width - 0.5) * 20;
+                        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                    });
+                    card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)'; });
+                });
+                
+                // AI Chatbot
+                document.getElementById('chatbot-icon').addEventListener('click', () => {
+                    document.getElementById('chatbot-window').classList.toggle('open');
+                });
+
+                // Universal Modal Closing Logic
+                document.querySelectorAll('.modal-backdrop').forEach(modal => {
+                    modal.addEventListener('click', (event) => {
+                        if (event.target === modal || event.target.closest('.close-modal-btn')) {
+                            modal.style.display = 'none';
+                        }
+                    });
+                });
+
+                // Membership Application Form Logic
+                const interestsSelect = document.getElementById('interests');
+                const otherInterestContainer = document.getElementById('other-interest-container');
+                interestsSelect.addEventListener('change', () => {
+                    otherInterestContainer.classList.toggle('hidden', interestsSelect.value !== 'other');
+                });
+
+                const applicationForm = document.getElementById('application-form');
+                const submitBtn = document.getElementById('application-submit-btn');
+                const successModal = document.getElementById('application-success-modal');
+
+                applicationForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!userId) {
+                        alert("Authentication not ready. Please try again.");
+                        return;
+                    }
+                    submitBtn.classList.add('loading');
+                    submitBtn.disabled = true;
+
+                    let interestValue = interestsSelect.value;
+                    if (interestValue === 'other') {
+                        interestValue = document.getElementById('other-interest').value || 'Other';
+                    }
+
+                    const applicationData = {
+                        name: document.getElementById('name').value,
+                        email: document.getElementById('email').value,
+                        interest: interestValue,
+                        submittedAt: new Date()
+                    };
+
+                    try {
+                        const applicationsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/applications`);
+                        await addDoc(applicationsCollectionRef, applicationData);
+                        
+                        applicationForm.reset();
+                        otherInterestContainer.classList.add('hidden');
+                        successModal.style.display = 'flex';
+                    } catch (error) {
+                        console.error("Error adding document: ", error);
+                        alert("There was an error submitting your application. Please try again.");
+                    } finally {
+                        submitBtn.classList.remove('loading');
+                        submitBtn.disabled = false;
+                    }
+                });
+            }
+
+            // --- EVENT MANAGEMENT SYSTEM (called after auth) ---
+            function setupEventManagement() {
+                const manageEventsBtn = document.getElementById('manage-events-btn');
+                const adminLoginModal = document.getElementById('admin-login-modal');
+                const eventManagementModal = document.getElementById('event-management-modal');
+                const adminLoginForm = document.getElementById('admin-login-form');
+                const adminErrorMsg = document.getElementById('admin-error-msg');
+                const eventForm = document.getElementById('event-form');
+                const eventsGrid = document.getElementById('events-grid');
+                const eventListContainer = document.getElementById('event-list-container');
+                const eventIdInput = document.getElementById('event-id');
+                
+                let isAdminAuthenticated = sessionStorage.getItem('isAdminAuthenticated') === 'true';
+                let countdownIntervals = [];
+                let eventsData = [];
+                const eventsCollectionRef = collection(db, `artifacts/${appId}/public/data/events`);
+
+                const typeColors = { 'Workshop': 'bg-neon-cyan text-dark-bg', 'Competition': 'bg-neon-purple text-white', 'News': 'bg-yellow-400 text-dark-bg', 'Event': 'bg-green-400 text-dark-bg', 'Tournament': 'bg-red-500 text-white', 'Exhibition': 'bg-indigo-500 text-white', 'Forum': 'bg-pink-500 text-white' };
+
+                const renderEvents = () => {
+                    eventsGrid.innerHTML = '';
+                    countdownIntervals.forEach(clearInterval);
+                    countdownIntervals = [];
+                    if (eventsData.length === 0) {
+                        eventsGrid.innerHTML = `<div class="glass-pane p-6 rounded-lg md:col-span-2 lg:col-span-3 text-center reveal active"><svg class="w-16 h-16 text-neon-cyan mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><h3 class="text-2xl font-bold text-neon-cyan">Events Coming Soon!</h3><p class="mt-2 text-gray-300">Keep an eye on this space and follow our social media for the latest announcements.</p></div>`;
+                        return;
+                    }
+                    eventsData.forEach(event => {
+                        const card = document.createElement('div');
+                        card.className = 'glass-pane p-6 rounded-lg group reveal active';
+                        const colorClass = typeColors[event.type] || 'bg-gray-500 text-white';
+                        card.innerHTML = `<div class="relative"><img src="https://placehold.co/600x400/0a0a1a/${colorClass.split(' ')[0].replace('bg-','')}/?text=${encodeURIComponent(event.imgText)}" alt="${event.title}" class="rounded-md mb-4"><div class="absolute top-2 left-2 ${colorClass} px-2 py-1 text-sm font-bold rounded">${event.type.toUpperCase()}</div></div><h3 class="text-xl font-bold mb-2">${event.title}</h3><p class="text-sm text-gray-400 mb-4">${event.dateText}</p><div class="bg-gray-900/50 p-3 rounded-lg text-center"><p class="text-sm">Countdown:</p><div class="countdown font-mono text-lg text-neon-cyan" data-date="${event.countdown}"></div></div>`;
+                        eventsGrid.appendChild(card);
+                    });
+                    initCountdowns();
+                };
+                
+                const initCountdowns = () => {
+                    document.querySelectorAll('.countdown').forEach(timer => {
+                        const targetDate = new Date(timer.dataset.date).getTime();
+                        const interval = setInterval(() => {
+                            const now = new Date().getTime();
+                            const distance = targetDate - now;
+                            if (distance < 0) { clearInterval(interval); timer.innerHTML = "EVENT STARTED"; return; }
+                            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                            timer.innerHTML = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+                        }, 1000);
+                        countdownIntervals.push(interval);
+                    });
+                };
+
+                const populateEventManagementList = () => {
+                    eventListContainer.innerHTML = '';
+                    if(eventsData.length === 0) { eventListContainer.innerHTML = `<p class="text-center text-gray-400">No events to manage.</p>`; return; }
+                    eventsData.forEach(event => {
+                        const eventItem = document.createElement('div');
+                        eventItem.className = 'flex justify-between items-center bg-gray-900/50 p-2 rounded';
+                        eventItem.innerHTML = `<p class="truncate">${event.title}</p><div class="flex gap-2"><button class="edit-event-btn text-blue-400 hover:text-blue-300" data-id="${event.id}">Edit</button><button class="delete-event-btn text-red-500 hover:text-red-400" data-id="${event.id}">Delete</button></div>`;
+                        eventListContainer.appendChild(eventItem);
+                    });
+                };
+
+                onSnapshot(eventsCollectionRef, (snapshot) => {
+                    eventsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderEvents();
+                }, (error) => {
+                    console.error("Error fetching events:", error);
+                     if (error.code === 'unavailable') {
+                        const errorModal = document.getElementById('error-modal');
+                        const errorMessage = document.getElementById('error-message');
+                        const errorTitle = document.getElementById('error-title');
+                        errorTitle.textContent = 'Database Connection Error';
+                        errorMessage.innerHTML = "Could not connect to the database. This can happen if the database was not created correctly or if there is a network issue.<br><br><strong class='text-neon-cyan'>To fix this:</strong> Go to your Firebase Console → Build → Firestore Database. If you see a 'Create database' button, it means the database setup is incomplete. Please create it, choosing the `europe-west` location, and then refresh this page.";
+                        if (errorModal) errorModal.style.display = 'flex';
+                    }
+                });
+
+                manageEventsBtn.addEventListener('click', () => {
+                    if(isAdminAuthenticated) {
+                        populateEventManagementList();
+                        eventManagementModal.style.display = 'flex';
+                    } else { adminLoginModal.style.display = 'flex'; }
+                });
+
+                adminLoginForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if(document.getElementById('admin-user').value === 'NeoDev_Djaber' && document.getElementById('admin-pass').value === 'devforever') {
+                        isAdminAuthenticated = true;
+                        sessionStorage.setItem('isAdminAuthenticated', 'true');
+                        adminErrorMsg.classList.add('hidden');
+                        adminLoginModal.style.display = 'none';
+                        adminLoginForm.reset();
+                        populateEventManagementList();
+                        eventManagementModal.style.display = 'flex';
+                    } else {
+                        isAdminAuthenticated = false;
+                        sessionStorage.removeItem('isAdminAuthenticated');
+                        adminErrorMsg.classList.remove('hidden');
+                    }
+                });
+
+                eventForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const formData = {
+                        type: document.getElementById('event-type').value,
+                        imgText: document.getElementById('event-img-text').value,
+                        title: document.getElementById('event-title').value,
+                        dateText: document.getElementById('event-date-text').value,
+                        countdown: document.getElementById('event-countdown').value
+                    };
+                    const eventId = eventIdInput.value;
+                    try {
+                        if (eventId) { // Update
+                            await setDoc(doc(db, `artifacts/${appId}/public/data/events`, eventId), formData);
+                        } else { // Create
+                            await addDoc(eventsCollectionRef, formData);
+                        }
+                        eventForm.reset();
+                        eventIdInput.value = '';
+                        eventManagementModal.style.display = 'none';
+                    } catch (error) { console.error("Error saving event:", error); }
+                });
+                
+                eventListContainer.addEventListener('click', async (e) => {
+                    const eventId = e.target.dataset.id;
+                    if (!eventId) return;
+                    if (e.target.classList.contains('delete-event-btn')) {
+                        try {
+                            await deleteDoc(doc(db, `artifacts/${appId}/public/data/events`, eventId));
+                        } catch (error) { console.error("Error deleting event:", error); }
+                    }
+                    if (e.target.classList.contains('edit-event-btn')) {
+                        const eventToEdit = eventsData.find(event => event.id == eventId);
+                        eventIdInput.value = eventToEdit.id;
+                        document.getElementById('event-type').value = eventToEdit.type;
+                        document.getElementById('event-img-text').value = eventToEdit.imgText;
+                        document.getElementById('event-title').value = eventToEdit.title;
+                        document.getElementById('event-date-text').value = eventToEdit.dateText;
+                        document.getElementById('event-countdown').value = eventToEdit.countdown;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
